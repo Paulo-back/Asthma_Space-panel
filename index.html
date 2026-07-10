@@ -73,19 +73,55 @@
   <!-- Modal: Esqueci minha senha -->
   <div class="modal-overlay" id="modalForgot">
     <div class="modal-box" style="max-height: 90vh; overflow-y: auto;">
-      <h3>Redefinir senha</h3>
-      <p>Informe o e-mail da sua conta e enviaremos as instruções de recuperação.</p>
-      <div class="field">
-        <label class="lbl" for="emailReset">E-mail cadastrado</label>
-        <input type="email" id="emailReset" placeholder="seu@email.com"/>
+
+      <!-- Etapa 1: solicitar código -->
+      <div id="forgotStep1">
+        <h3>Redefinir senha</h3>
+        <p>Informe o e-mail da sua conta e enviaremos um código de verificação.</p>
+        <div class="field">
+          <label class="lbl" for="emailReset">E-mail cadastrado</label>
+          <input type="email" id="emailReset" placeholder="seu@email.com"/>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="closeForgot">Cancelar</button>
+          <button class="btn btn-primary" id="btnReset" type="button">
+            <span class="btn-label">Enviar código</span>
+            <span class="spinner"></span>
+          </button>
+        </div>
       </div>
-      <div class="modal-actions">
-        <button class="btn btn-ghost" id="closeForgot">Cancelar</button>
-        <button class="btn btn-primary" id="btnReset" type="button">
-          <span class="btn-label">Enviar</span>
-          <span class="spinner"></span>
-        </button>
+
+      <!-- Etapa 2: código + nova senha -->
+      <div id="forgotStep2" style="display:none;">
+        <h3>Verifique seu e-mail</h3>
+        <p>Enviamos um código de 6 dígitos para <strong id="emailEnviado"></strong>. Ele expira em 15 minutos.</p>
+        <div class="field">
+          <label class="lbl" for="codigoReset">Código de verificação</label>
+          <input type="text" id="codigoReset" placeholder="000000"
+                 inputmode="numeric" maxlength="6" autocomplete="one-time-code"/>
+        </div>
+        <div class="field">
+          <label class="lbl" for="novaSenhaReset">Nova senha</label>
+          <div class="input-wrap">
+            <input type="password" id="novaSenhaReset" placeholder="••••••••" autocomplete="new-password"/>
+            <button class="input-icon" id="toggleNovaSenha" type="button" aria-label="Mostrar senha">
+              <svg id="eyeIconNovaSenha" viewBox="0 0 24 24">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="voltarStep1" type="button">Voltar</button>
+          <button class="btn btn-primary" id="btnConfirmarReset" type="button">
+            
+            <span class="btn-label">Redefinir senha</span>
+            <span class="spinner"></span>
+          </button>
+        </div>
       </div>
+
     </div>
   </div>
 

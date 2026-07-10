@@ -35,7 +35,7 @@ async function authFetch(path, options = {}) {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    const err  = new Error(body.message || body.erro || `Erro ${res.status}`);
+    const err  = new Error(body.mensagem || body.message || body.erro || `Erro ${res.status}`);
     err.status = res.status;
     throw err;
   }
@@ -54,11 +54,19 @@ export async function login(email, senha) {
   });
 }
 
-export async function recuperarSenha(email) {
-  return authFetch('/auth/recuperar-senha', {
+export async function solicitarCodigoRecuperacao(email) {
+  return authFetch('/auth/recuperar-senha/solicitar', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });
+}
+
+export async function redefinirSenhaComCodigo(email, codigo, novaSenha) {
+  return authFetch('/auth/recuperar-senha/redefinir', {
+    method: 'POST',
+    body: JSON.stringify({ email, codigo, novaSenha }),
+  });
+  
 }
 
 // ── Clientes (Admin) ──────────────────────────────────────────

@@ -2,7 +2,7 @@
    login.js — Asthma Space · Lógica da tela de login
    ============================================================ */
 
-import { login, recuperarSenha, saveSession } from './js_api.js';
+import { login, solicitarCodigoRecuperacao, redefinirSenhaComCodigo, saveSession } from './js_api.js';
 
 // ── DOM refs ──────────────────────────────────────────────────
 const emailInput  = document.getElementById('email');
@@ -21,6 +21,16 @@ const btnReset    = document.getElementById('btnReset');
 const toast       = document.getElementById('toast');
 const toastIcon   = document.getElementById('toastIcon');
 const toastMsg    = document.getElementById('toastMsg');
+
+const forgotStep1      = document.getElementById('forgotStep1');
+const forgotStep2      = document.getElementById('forgotStep2');
+const emailEnviado     = document.getElementById('emailEnviado');
+const codigoReset      = document.getElementById('codigoReset');
+const novaSenhaReset   = document.getElementById('novaSenhaReset');
+const voltarStep1      = document.getElementById('voltarStep1');
+const btnConfirmarReset = document.getElementById('btnConfirmarReset');
+const btnToggleNovaSenha = document.getElementById('toggleNovaSenha');
+const eyeIconNovaSenha   = document.getElementById('eyeIconNovaSenha');
 
 // ── Preencher e-mail salvo ────────────────────────────────────
 const savedEmail = localStorage.getItem('as_remember_email');
@@ -43,6 +53,17 @@ btnToggle.addEventListener('click', () => {
   const isHidden = senhaInput.type === 'password';
   senhaInput.type = isHidden ? 'text' : 'password';
   eyeIcon.innerHTML = isHidden
+    ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+       <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+       <line x1="1" y1="1" x2="23" y2="23"/>`
+    : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+       <circle cx="12" cy="12" r="3"/>`;
+});
+
+btnToggleNovaSenha.addEventListener('click', () => {
+  const isHidden = novaSenhaReset.type === 'password';
+  novaSenhaReset.type = isHidden ? 'text' : 'password';
+  eyeIconNovaSenha.innerHTML = isHidden
     ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
        <line x1="1" y1="1" x2="23" y2="23"/>`
@@ -123,35 +144,93 @@ async function handleLogin() {
 }
 
 btnLogin.addEventListener('click', handleLogin);
-document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (modalForgot.classList.contains('open')) {
+    // Enter dentro do modal aciona o botão da etapa visível
+    if (forgotStep2.style.display !== 'none') btnConfirmarReset.click();
+    else btnReset.click();
+    return;
+  }
+  handleLogin();
+});
 
-// ── Modal "esqueci minha senha" ───────────────────────────────
+// ── Modal "esqueci minha senha" — fluxo em 2 etapas ───────────
+function resetForgotModal() {
+  forgotStep1.style.display = '';
+  forgotStep2.style.display = 'none';
+  codigoReset.value = '';
+  novaSenhaReset.value = '';
+}
+
 openForgot.addEventListener('click', e => {
   e.preventDefault();
   if (emailInput.value) emailReset.value = emailInput.value;
+  resetForgotModal();
   modalForgot.classList.add('open');
 });
 
-closeForgot.addEventListener('click',  () => modalForgot.classList.remove('open'));
+closeForgot.addEventListener('click', () => modalForgot.classList.remove('open'));
 modalForgot.addEventListener('click', e => {
   if (e.target === modalForgot) modalForgot.classList.remove('open');
 });
 
+voltarStep1.addEventListener('click', resetForgotModal);
+
+// Etapa 1: solicitar código
 btnReset.addEventListener('click', async () => {
   const email = emailReset.value.trim();
-  if (!email) return;
+  if (!RE_EMAIL.test(email)) {
+    showToast('Informe um e-mail válido.', 'err');
+    return;
+  }
 
   btnReset.classList.add('loading');
   btnReset.disabled = true;
 
   try {
-    await recuperarSenha(email);
-    modalForgot.classList.remove('open');
-    showToast('E-mail de recuperação enviado!', 'ok');
-  } catch {
-    showToast('Erro ao enviar. Tente novamente.', 'err');
+    await solicitarCodigoRecuperacao(email);
+    emailEnviado.textContent = email;
+    forgotStep1.style.display = 'none';
+    forgotStep2.style.display = '';
+    showToast('Se o e-mail estiver cadastrado, um código foi enviado.', 'ok');
+    codigoReset.focus();
+  } catch (e) {
+    showToast(e.message || 'Erro ao enviar. Tente novamente.', 'err');
   } finally {
     btnReset.classList.remove('loading');
     btnReset.disabled = false;
+  }
+});
+
+// Etapa 2: código + nova senha
+btnConfirmarReset.addEventListener('click', async () => {
+  const email  = emailReset.value.trim();
+  const codigo = codigoReset.value.trim();
+  const senha  = novaSenhaReset.value;
+
+  if (!/^\d{6}$/.test(codigo)) {
+    showToast('O código deve ter 6 dígitos.', 'err');
+    return;
+  }
+  if (senha.length < 6) {
+    showToast('A nova senha deve ter pelo menos 6 caracteres.', 'err');
+    return;
+  }
+
+  btnConfirmarReset.classList.add('loading');
+  btnConfirmarReset.disabled = true;
+
+  try {
+    await redefinirSenhaComCodigo(email, codigo, senha);
+    modalForgot.classList.remove('open');
+    showToast('Senha redefinida! Faça login com a nova senha.', 'ok');
+    senhaInput.value = '';
+    emailInput.value = email;
+  } catch (e) {
+    showToast(e.message || 'Código inválido ou expirado.', 'err');
+  } finally {
+    btnConfirmarReset.classList.remove('loading');
+    btnConfirmarReset.disabled = false;
   }
 });
