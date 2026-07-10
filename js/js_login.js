@@ -74,6 +74,19 @@ function validate() {
   return ok;
 }
 
+// ── Mensagens de erro amigáveis ──────────────────────────────
+function mensagemErroLogin(e) {
+  switch (e.status) {
+    case 400: return 'E-mail ou senha incorretos.';
+    case 401: return 'E-mail ou senha incorretos.';
+    case 404: return 'Usuário não encontrado.';
+    case 403: return 'Sua conta não tem permissão para acessar.';
+    case 429: return 'Muitas tentativas. Aguarde um momento e tente novamente.';
+  }
+  if (e.status >= 500) return 'Erro no servidor. Tente novamente mais tarde.';
+  return 'Não foi possível fazer login. Verifique sua conexão e tente novamente.';
+}
+
 // ── Login ─────────────────────────────────────────────────────
 async function handleLogin() {
   if (!validate()) return;
@@ -94,13 +107,15 @@ async function handleLogin() {
       localStorage.removeItem('as_remember_email');
     }
 
-    showToast('Login realizado! Redirecionando…', 'ok');
-    setTimeout(() => {
-      window.location.href = role === 'ADMIN' ? 'admin.html' : 'acesso-negado.html';
-    }, 950);
+    if (role === 'ADMIN') {
+      showToast('Login realizado! Redirecionando…', 'ok');
+      setTimeout(() => { window.location.href = 'admin.html'; }, 950);
+    } else {
+      window.location.href = 'acesso-negado.html';
+    }
 
   } catch (e) {
-    showToast(e.message || 'Credenciais inválidas.', 'err');
+    showToast(mensagemErroLogin(e), 'err');
   } finally {
     btnLogin.classList.remove('loading');
     btnLogin.disabled = false;

@@ -25,7 +25,7 @@
           <circle cx="11" cy="11" r="8"/>
           <path d="m21 21-4.35-4.35"/>
         </svg>
-        <input type="text" id="searchInput" placeholder="Buscar por nome ou e-mail…"/>
+        <input type="search" id="searchInput" name="q" placeholder="Buscar usuário…" autocomplete="off" aria-label="Buscar usuário" data-form-type="other" readonly/>
       </div>
 
       <div class="header-right">
@@ -83,7 +83,6 @@
         <button class="chip active" data-filter="TODOS">Todos</button>
         <button class="chip" data-filter="ADMIN">Admin</button>
         <button class="chip" data-filter="USER">Usuário</button>
-        <button class="chip" data-filter="MEDICO">Médico</button>
         <button class="chip" data-filter="INATIVO">Inativo</button>
       </div>
 
@@ -186,7 +185,6 @@
               <label class="lbl" for="editRole">Role / Perfil</label>
               <select id="editRole">
                 <option value="USER">USER — Usuário comum</option>
-                <option value="MEDICO">MEDICO — Profissional de saúde</option>
                 <option value="ADMIN">ADMIN — Administrador</option>
               </select>
             </div>

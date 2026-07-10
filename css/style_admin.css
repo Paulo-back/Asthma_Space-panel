@@ -41,9 +41,12 @@
 .header-search input {
   background: none; border: none; outline: none;
   color: #fff; font-size: .88rem; font-family: var(--font-body); width: 100%;
+  -webkit-appearance: none; appearance: none;
 }
 .header-search input::placeholder { color: rgba(142,173,212,0.38); }
 .header-search input:focus { box-shadow: none; }
+.header-search input::-webkit-search-cancel-button,
+.header-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 
 .header-right { display: flex; align-items: center; gap: 10px; }
 .admin-chip {
@@ -130,7 +133,6 @@
 .badge { padding: 3px 10px; border-radius: 999px; font-size: .73rem; font-weight: 700; font-family: var(--font-mono); white-space: nowrap; }
 .badge-admin  { background: rgba(79,195,247,0.14);  color: var(--primary); border: 1px solid rgba(79,195,247,0.25); }
 .badge-user   { background: rgba(142,173,212,0.1);  color: var(--muted);   border: 1px solid rgba(142,173,212,0.2); }
-.badge-medico { background: rgba(86,207,178,0.12);  color: var(--success); border: 1px solid rgba(86,207,178,0.25); }
 
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .dot-on  { background: var(--success); box-shadow: 0 0 6px rgba(86,207,178,0.5); }

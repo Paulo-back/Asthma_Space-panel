@@ -225,7 +225,6 @@ input.err { border-color: rgba(255,107,107,0.5); }
 }
 .badge-admin  { background: rgba(79,195,247,0.14);  color: var(--primary); border: 1px solid rgba(79,195,247,0.25); }
 .badge-user   { background: rgba(142,173,212,0.1);  color: var(--muted);   border: 1px solid rgba(142,173,212,0.2); }
-.badge-medico { background: rgba(86,207,178,0.12);  color: var(--success); border: 1px solid rgba(86,207,178,0.25); }
 
 /* ── STATUS DOT ── */
 .dot {

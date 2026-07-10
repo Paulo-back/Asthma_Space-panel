@@ -81,11 +81,11 @@ let pendingFn    = null;
 // ── Demo data — remova ao integrar com backend ────────────────
 const DEMO = [
   { id:1, nome:'Ana Beatriz Costa',  email:'ana@email.com',   telefone:'(11)99999-0001', cpf:'111.111.111-11', dataNascimento:'1990-05-14', sexo:'Feminino',  role:'ADMIN',  ativo:true,  problema_respiratorio:'Asma persistente', medicamentos:'Salbutamol',  alergias:'Pólen',       contatoEmergencia:'João 99999-0000', endereco:{cep:'01001-000',logradouro:'Praça da Sé',numero:'1',complemento:'',bairro:'Sé',cidade:'São Paulo',uf:'SP'} },
-  { id:2, nome:'Carlos Mendes',      email:'carlos@email.com',telefone:'(11)99999-0002', cpf:'222.222.222-22', dataNascimento:'1985-08-22', sexo:'Masculino', role:'MEDICO', ativo:true,  problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
+  { id:2, nome:'Carlos Mendes',      email:'carlos@email.com',telefone:'(11)99999-0002', cpf:'222.222.222-22', dataNascimento:'1985-08-22', sexo:'Masculino', role:'USER',   ativo:true,  problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
   { id:3, nome:'Fernanda Oliveira',  email:'fer@email.com',   telefone:'(11)99999-0003', cpf:'333.333.333-33', dataNascimento:'1995-03-30', sexo:'Feminino',  role:'USER',   ativo:true,  problema_respiratorio:'Rinite alérgica', medicamentos:'Loratadina',  alergias:'Pelos de gato',contatoEmergencia:'',                endereco:null },
   { id:4, nome:'Lucas Rodrigues',    email:'lucas@email.com', telefone:'',               cpf:'444.444.444-44', dataNascimento:'1998-11-07', sexo:'Masculino', role:'USER',   ativo:false, problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
   { id:5, nome:'Mariana Santos',     email:'mari@email.com',  telefone:'(11)99999-0005', cpf:'555.555.555-55', dataNascimento:'2000-01-18', sexo:'Feminino',  role:'USER',   ativo:true,  problema_respiratorio:'DPOC leve',       medicamentos:'Ipratrópio',  alergias:'Poeira',      contatoEmergencia:'Carlos 99999-0002',endereco:null },
-  { id:6, nome:'Rafael Souza',       email:'rafa@email.com',  telefone:'(11)99999-0006', cpf:null,             dataNascimento:'1980-06-25', sexo:'Masculino', role:'MEDICO', ativo:true,  problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
+  { id:6, nome:'Rafael Souza',       email:'rafa@email.com',  telefone:'(11)99999-0006', cpf:null,             dataNascimento:'1980-06-25', sexo:'Masculino', role:'USER',   ativo:true,  problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
   { id:7, nome:'Juliana Pereira',    email:'ju@email.com',    telefone:'',               cpf:'777.777.777-77', dataNascimento:'1993-09-12', sexo:'Feminino',  role:'USER',   ativo:false, problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
 ];
 
@@ -94,7 +94,7 @@ const AVATAR_COLORS = ['#4FC3F7','#56CFB2','#FFB347','#FF8A80','#CE93D8','#80CBC
 
 const avatarColor = name => AVATAR_COLORS[(name || '?').charCodeAt(0) % AVATAR_COLORS.length];
 const initials    = name => (name || '?').split(' ').slice(0,2).map(w => w[0]).join('').toUpperCase();
-const badgeClass  = role => ({ ADMIN:'badge-admin', USER:'badge-user', MEDICO:'badge-medico' }[role] || 'badge-user');
+const badgeClass  = role => ({ ADMIN:'badge-admin', USER:'badge-user' }[role] || 'badge-user');
 
 function showToast(msg, type = 'ok') {
   toastEl.className = `toast t-${type} show`;
@@ -444,6 +444,12 @@ modalConfirm.addEventListener('click', e => {
 });
 
 // ── Search + filtros + logout ─────────────────────────────────
+// readonly até o primeiro foco: evita autofill automático do navegador
+// ao chegar nesta página logo após o login (ele não preenche campos readonly).
+searchInput.addEventListener('focus', () => searchInput.removeAttribute('readonly'), { once: true });
+searchInput.addEventListener('mousedown', () => searchInput.removeAttribute('readonly'), { once: true });
+searchInput.addEventListener('touchstart', () => searchInput.removeAttribute('readonly'), { once: true });
+
 searchInput.addEventListener('input', () => renderList());
 document.querySelectorAll('.chip').forEach(chip =>
   chip.addEventListener('click', () => applyFilter(chip.dataset.filter))

@@ -35,7 +35,9 @@ async function authFetch(path, options = {}) {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || body.erro || `Erro ${res.status}`);
+    const err  = new Error(body.message || body.erro || `Erro ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
 
   // 204 No Content → não tem body
