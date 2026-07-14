@@ -2,7 +2,7 @@
    js_admin.js — Asthma Space · Gerenciar Perfis
    ============================================================ */
 
-import { getToken, getRole, clearSession, listarClientes, atualizarCliente } from './js_api.js';
+import { getToken, getRole, clearSession, listarClientes, atualizarCliente, excluirCliente } from './js_api.js';
 
 // ── Auth guard ────────────────────────────────────────────────
 if (!getToken() || getRole() !== 'ADMIN') {
@@ -44,6 +44,7 @@ const btnToggleSenha= document.getElementById('btnToggleSenha');
 const eyeSenhaIcon  = document.getElementById('eyeSenhaIcon');
 const btnSalvarConta= document.getElementById('btnSalvarConta');
 const btnDesativar  = document.getElementById('btnDesativar');
+const btnExcluir    = document.getElementById('btnExcluir');
 
 // modal saúde
 const modalSaude    = document.getElementById('modalSaude');
@@ -433,6 +434,36 @@ btnDesativar.addEventListener('click', () => {
     toggleAtivo.classList.toggle('on');
     btnSalvarConta.click();
     modalConfirm.classList.remove('open');
+  };
+  modalConfirm.classList.add('open');
+});
+
+// ── Excluir permanentemente ───────────────────────────────────
+btnExcluir.addEventListener('click', () => {
+  if (!selectedUser) return;
+
+  modalTitle.textContent = 'Excluir conta permanentemente?';
+  modalDesc.textContent  = `TODOS os dados de ${selectedUser.nome} serão apagados: conta, lembretes, tarefas e diário de sintomas. Esta ação NÃO pode ser desfeita.`;
+  modalOk.textContent = 'Excluir permanentemente';
+  modalOk.className   = 'btn btn-danger';
+
+  pendingFn = async () => {
+    modalOk.disabled = true;
+    try {
+      await excluirCliente(selectedUser.id);
+      allUsers = allUsers.filter(u => u.id !== selectedUser.id);
+      selectedUser = null;
+      editPanel.style.display    = 'none';
+      sidebarEmpty.style.display = '';
+      updateStats();
+      renderList();
+      showToast('Conta excluída permanentemente.', 'ok');
+    } catch (e) {
+      showToast('Erro ao excluir: ' + e.message, 'err');
+    } finally {
+      modalOk.disabled = false;
+      modalConfirm.classList.remove('open');
+    }
   };
   modalConfirm.classList.add('open');
 });

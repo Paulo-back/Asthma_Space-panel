@@ -304,4 +304,12 @@
   .modal-box { padding: 24px 18px; }
   .modal-actions { flex-direction: column; gap: 8px; }
   .modal-actions .btn { width: 100%; }
+
 }
+
+  
+.danger-row span { color: #FF8A80; font-size: 13px; }
+.btn-trash { width: 34px; height: 34px; border: 1px solid rgba(255,138,128,.35); border-radius: 8px; background: rgba(255,138,128,.08); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s; }
+.btn-trash svg { width: 16px; height: 16px; fill: none; stroke: #FF8A80; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-trash:hover { background: rgba(255,138,128,.18); border-color: #FF8A80; }
+

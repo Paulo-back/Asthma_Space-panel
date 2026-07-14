@@ -87,3 +87,9 @@ export async function inativarCliente(id) {
     method: 'DELETE',
   });
 }
+
+export async function excluirCliente(id) {
+  return authFetch(`/clientes/excluir/${id}`, {
+    method: 'DELETE',
+  });
+}
