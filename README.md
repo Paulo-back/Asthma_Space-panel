@@ -7,8 +7,7 @@
 [![HTML](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)](#)
 [![CSS](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)](#)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-F7DF1E?logo=javascript&logoColor=black)](#)
-[![Sem build](https://img.shields.io/badge/Build-nenhum%20%F0%9F%8E%89-4FC3F7)]
-(#)
+
 [![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)](https://asthma-space-panel.vercel.app/)
 
 </div>
