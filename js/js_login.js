@@ -48,6 +48,12 @@ function showToast(msg, type = 'err') {
   showToast._t = setTimeout(() => toast.classList.remove('show'), 3600);
 }
 
+// ── Volta por sessão expirada ─────────────────────────────────
+if (new URLSearchParams(window.location.search).get('sessao') === 'expirada') {
+  showToast('Sua sessão expirou. Entre novamente.', 'err');
+  history.replaceState(null, '', window.location.pathname);
+}
+
 // ── Toggle senha ──────────────────────────────────────────────
 btnToggle.addEventListener('click', () => {
   const isHidden = senhaInput.type === 'password';
@@ -101,7 +107,7 @@ function mensagemErroLogin(e) {
     case 400: return 'E-mail ou senha incorretos.';
     case 401: return 'E-mail ou senha incorretos.';
     case 404: return 'Usuário não encontrado.';
-    case 403: return 'Sua conta não tem permissão para acessar.';
+    case 403: return e.message; // o servidor explica o motivo, como conta desativada
     case 429: return 'Muitas tentativas. Aguarde um momento e tente novamente.';
   }
   if (e.status >= 500) return 'Erro no servidor. Tente novamente mais tarde.';
@@ -213,8 +219,8 @@ btnConfirmarReset.addEventListener('click', async () => {
     showToast('O código deve ter 6 dígitos.', 'err');
     return;
   }
-  if (senha.length < 6) {
-    showToast('A nova senha deve ter pelo menos 6 caracteres.', 'err');
+  if (senha.length < 8) {
+    showToast('A nova senha deve ter pelo menos 8 caracteres.', 'err');
     return;
   }
 

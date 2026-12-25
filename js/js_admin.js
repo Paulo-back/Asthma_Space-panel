@@ -38,10 +38,6 @@ const btnVerSaude   = document.getElementById('btnVerSaude');
 // aba conta
 const editRole      = document.getElementById('editRole');
 const toggleAtivo   = document.getElementById('toggleAtivo');
-const editSenha     = document.getElementById('editSenha');
-const editSenhaConf = document.getElementById('editSenhaConf');
-const btnToggleSenha= document.getElementById('btnToggleSenha');
-const eyeSenhaIcon  = document.getElementById('eyeSenhaIcon');
 const btnSalvarConta= document.getElementById('btnSalvarConta');
 const btnDesativar  = document.getElementById('btnDesativar');
 const btnExcluir    = document.getElementById('btnExcluir');
@@ -75,20 +71,10 @@ const toastMsg  = document.getElementById('toastMsg');
 
 // ── Estado ────────────────────────────────────────────────────
 let allUsers     = [];
+let listaCarregada = false;
 let selectedUser = null;
 let activeFilter = 'TODOS';
 let pendingFn    = null;
-
-// ── Demo data — remova ao integrar com backend ────────────────
-const DEMO = [
-  { id:1, nome:'Ana Beatriz Costa',  email:'ana@email.com',   telefone:'(11)99999-0001', cpf:'111.111.111-11', dataNascimento:'1990-05-14', sexo:'Feminino',  role:'ADMIN',  ativo:true,  problema_respiratorio:'Asma persistente', medicamentos:'Salbutamol',  alergias:'Pólen',       contatoEmergencia:'João 99999-0000', endereco:{cep:'01001-000',logradouro:'Praça da Sé',numero:'1',complemento:'',bairro:'Sé',cidade:'São Paulo',uf:'SP'} },
-  { id:2, nome:'Carlos Mendes',      email:'carlos@email.com',telefone:'(11)99999-0002', cpf:'222.222.222-22', dataNascimento:'1985-08-22', sexo:'Masculino', role:'USER',   ativo:true,  problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
-  { id:3, nome:'Fernanda Oliveira',  email:'fer@email.com',   telefone:'(11)99999-0003', cpf:'333.333.333-33', dataNascimento:'1995-03-30', sexo:'Feminino',  role:'USER',   ativo:true,  problema_respiratorio:'Rinite alérgica', medicamentos:'Loratadina',  alergias:'Pelos de gato',contatoEmergencia:'',                endereco:null },
-  { id:4, nome:'Lucas Rodrigues',    email:'lucas@email.com', telefone:'',               cpf:'444.444.444-44', dataNascimento:'1998-11-07', sexo:'Masculino', role:'USER',   ativo:false, problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
-  { id:5, nome:'Mariana Santos',     email:'mari@email.com',  telefone:'(11)99999-0005', cpf:'555.555.555-55', dataNascimento:'2000-01-18', sexo:'Feminino',  role:'USER',   ativo:true,  problema_respiratorio:'DPOC leve',       medicamentos:'Ipratrópio',  alergias:'Poeira',      contatoEmergencia:'Carlos 99999-0002',endereco:null },
-  { id:6, nome:'Rafael Souza',       email:'rafa@email.com',  telefone:'(11)99999-0006', cpf:null,             dataNascimento:'1980-06-25', sexo:'Masculino', role:'USER',   ativo:true,  problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
-  { id:7, nome:'Juliana Pereira',    email:'ju@email.com',    telefone:'',               cpf:'777.777.777-77', dataNascimento:'1993-09-12', sexo:'Feminino',  role:'USER',   ativo:false, problema_respiratorio:'',                medicamentos:'',            alergias:'',            contatoEmergencia:'',                endereco:null },
-];
 
 // ── Utilitários ───────────────────────────────────────────────
 const AVATAR_COLORS = ['#4FC3F7','#56CFB2','#FFB347','#FF8A80','#CE93D8','#80CBC4'];
@@ -138,6 +124,7 @@ function getFiltered() {
 
 // ── Render lista ──────────────────────────────────────────────
 function renderList() {
+  if (!listaCarregada) return; // mantém o aviso de carregando ou de erro
   const list = getFiltered();
 
   if (!list.length) {
@@ -155,15 +142,20 @@ function renderList() {
     row.className = `user-row${selectedUser?.id === u.id ? ' selected' : ''}`;
     row.style.animationDelay = `${i * 0.04}s`;
     row.innerHTML = `
-      <div class="avatar" style="background:${avatarColor(u.nome)}">${initials(u.nome)}</div>
+      <div class="avatar" style="background:${avatarColor(u.nome)}"></div>
       <div>
-        <div class="user-name">${u.nome}</div>
-        <div class="user-email">${u.email}</div>
+        <div class="user-name"></div>
+        <div class="user-email"></div>
       </div>
-      <span class="badge ${badgeClass(u.role)}">${u.role}</span>
+      <span class="badge ${badgeClass(u.role)}"></span>
       <div class="dot ${u.ativo ? 'dot-on' : 'dot-off'}" title="${u.ativo ? 'Ativo' : 'Inativo'}"></div>
       <div class="chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
     `;
+    // Dados digitados por usuários entram como texto, nunca como HTML
+    row.querySelector('.avatar').textContent     = initials(u.nome);
+    row.querySelector('.user-name').textContent  = u.nome;
+    row.querySelector('.user-email').textContent = u.email;
+    row.querySelector('.badge').textContent      = u.role;
     row.addEventListener('click', () => selectUser(u));
     userList.appendChild(row);
   });
@@ -186,30 +178,44 @@ function selectUser(u) {
   sidebarEmpty.style.display = 'none';
   editPanel.style.display    = 'block';
 
-  // Cabeçalho
-  const color = avatarColor(u.nome);
-  editAvatar.textContent      = initials(u.nome);
-  editAvatar.style.background = color;
-  editHeadName.textContent    = u.nome;
-  editHeadMeta.textContent    = `ID #${u.id} · ${u.role}`;
-
-  // Aba Perfil
-  editNome.value      = u.nome             || '';
-  editEmail.value     = u.email            || '';
-  editTelefone.value  = formatarTelefone(u.telefone || '');
-  editCpf.value       = u.cpf              || '';
-  editDataNasc.value  = u.dataNascimento   || '';
-  editSexo.value      = u.sexo             || '';
-
-  // Aba Conta
-  editRole.value      = u.role             || 'USER';
-  editSenha.value     = '';
-  editSenhaConf.value = '';
-  toggleAtivo.className = `toggle-switch${u.ativo ? ' on' : ''}`;
-  refreshDesativarBtn(u.ativo);
+  mostrarCabecalho();
+  preencherPerfil();
+  preencherConta();
 
   // Volta sempre para aba Perfil ao trocar de usuário
   switchTab('perfil');
+}
+
+function mostrarCabecalho() {
+  const u = selectedUser;
+  editAvatar.textContent      = initials(u.nome);
+  editAvatar.style.background = avatarColor(u.nome);
+  editHeadName.textContent    = u.nome;
+  editHeadMeta.textContent    = `ID #${u.id} · ${u.role}`;
+}
+
+/** Guarda o valor mostrado, para depois enviar só o que a pessoa mudou. */
+function preencher(campo, valor) {
+  campo.value = valor || '';
+  campo.dataset.original = campo.value;
+}
+
+const mudou = campo => campo.value !== campo.dataset.original;
+
+function preencherPerfil() {
+  const u = selectedUser;
+  preencher(editNome,     u.nome);
+  preencher(editEmail,    u.email);
+  preencher(editTelefone, formatarTelefone(u.telefone || ''));
+  preencher(editCpf,      u.cpf);
+  preencher(editDataNasc, u.dataNascimento);
+  preencher(editSexo,     u.sexo);
+}
+
+function preencherConta() {
+  preencher(editRole, selectedUser.role || 'USER');
+  toggleAtivo.className = `toggle-switch${selectedUser.ativo ? ' on' : ''}`;
+  refreshDesativarBtn(selectedUser.ativo);
 }
 
 function refreshDesativarBtn(ativo) {
@@ -231,17 +237,6 @@ document.querySelectorAll('.tab-btn').forEach(b =>
   b.addEventListener('click', () => switchTab(b.dataset.tab))
 );
 
-// ── Toggle senha ──────────────────────────────────────────────
-btnToggleSenha.addEventListener('click', () => {
-  const showing = editSenha.type === 'text';
-  editSenha.type = showing ? 'password' : 'text';
-  eyeSenhaIcon.innerHTML = showing
-    ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
-    : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>'
-      + '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>'
-      + '<line x1="1" y1="1" x2="23" y2="23"/>';
-});
-
 // ── Telefone mask ────────────────────────────────────────────
 editTelefone.addEventListener('input', function () {
   let v = this.value.replace(/\D/g, '').slice(0, 11);
@@ -262,117 +257,103 @@ editCpf.addEventListener('input', function () {
 });
 
 // ── Toggle ativo ──────────────────────────────────────────────
-toggleAtivo.addEventListener('click', () => {
-  toggleAtivo.classList.toggle('on');
-  refreshDesativarBtn(toggleAtivo.classList.contains('on'));
-});
-
-// ── Payload base (campos comuns às duas abas) ─────────────────
-// ── Payload completo — espelha DadosAtualizarClienteAdmin ─────
-// Sempre monta o objeto inteiro para garantir que nenhum campo
-// seja sobrescrito com null por estar em outra aba.
-function buildPayload() {
-  return {
-    // aba Perfil
-    nome:           editNome.value.trim()      || null,
-    email:          editEmail.value.trim()     || null,
-    telefone:       editTelefone.value.replace(/\D/g, '').slice(0,11) || null,
-    cpf:            editCpf.value.trim()       || null,
-    dataNascimento: editDataNasc.value         || null,
-    sexo:           (editSexo.value && editSexo.value !== 'Selecione') ? editSexo.value : null,
-    // aba Conta
-    role:           editRole.value             || null,
-    ativo:          toggleAtivo.classList.contains('on'),
-    // saúde & endereço: mantém valores atuais do usuário
-    // (sobrescritos pelo modal quando necessário)
-    medicamentos:          selectedUser.medicamentos           || null,
-    problema_respiratorio: selectedUser.problema_respiratorio  || null,
-    alergias:              selectedUser.alergias               || null,
-    contatoEmergencia:     selectedUser.contatoEmergencia      || null,
-    endereco:              selectedUser.endereco               || null, // {cep,logradouro,numero,complemento,bairro,cidade,uf}
-  };
-}
+toggleAtivo.addEventListener('click', () => toggleAtivo.classList.toggle('on'));
 
 // ── Salvar aba Perfil ─────────────────────────────────────────
-btnSalvar.addEventListener('click', async () => {
+// Cada aba envia só o que mudou nela: o backend mantém os campos que não vierem.
+btnSalvar.addEventListener('click', () => {
   if (!selectedUser) return;
-  btnSalvar.classList.add('loading');
-  btnSalvar.disabled = true;
-  await doSave(buildPayload(), btnSalvar, null);
+
+  const obrigatorios = [
+    [editNome, 'O nome'], [editEmail, 'O e-mail'], [editCpf, 'O CPF'],
+    [editDataNasc, 'A data de nascimento'], [editSexo, 'O sexo'],
+  ];
+  const apagado = obrigatorios.find(([campo]) => mudou(campo) && !campo.value.trim());
+  if (apagado) { showToast(`${apagado[1]} pode ser alterado, mas não apagado.`, 'err'); return; }
+
+  const payload = {};
+  if (mudou(editNome))     payload.nome           = editNome.value.trim();
+  if (mudou(editEmail))    payload.email          = editEmail.value.trim();
+  if (mudou(editTelefone)) payload.telefone       = editTelefone.value.replace(/\D/g, '');
+  if (mudou(editCpf))      payload.cpf            = editCpf.value.trim();
+  if (mudou(editDataNasc)) payload.dataNascimento = editDataNasc.value;
+  if (mudou(editSexo))     payload.sexo           = editSexo.value;
+
+  salvarComBotao(btnSalvar, payload, preencherPerfil);
 });
 
 // ── Salvar aba Conta ──────────────────────────────────────────
-btnSalvarConta.addEventListener('click', async () => {
+btnSalvarConta.addEventListener('click', () => {
   if (!selectedUser) return;
-  const senha = editSenha.value;
-  const conf  = editSenhaConf.value;
-  if (senha && senha !== conf) { showToast('As senhas não coincidem.', 'err'); return; }
 
-  const payload = buildPayload();
-  if (senha) payload.senha = senha;
+  const payload = {};
+  const ativo   = toggleAtivo.classList.contains('on');
+  if (mudou(editRole))              payload.role  = editRole.value;
+  if (ativo !== Boolean(selectedUser.ativo)) payload.ativo = ativo;
 
-  btnSalvarConta.classList.add('loading');
-  btnSalvarConta.disabled = true;
-  await doSave(payload, btnSalvarConta, null);
+  salvarComBotao(btnSalvarConta, payload, preencherConta);
 });
 
 // ── Salvar saúde & endereço ───────────────────────────────────
-btnSalvarSaude.addEventListener('click', async () => {
+btnSalvarSaude.addEventListener('click', () => {
   if (!selectedUser) return;
 
-  const payload = buildPayload();
-  // sobrescreve apenas os campos do modal com os valores editados
-  payload.problema_respiratorio = mProblema.value.trim()     || null;
-  payload.medicamentos          = mMedicamentos.value.trim() || null;
-  payload.alergias              = mAlergias.value.trim()     || null;
-  payload.contatoEmergencia     = mContato.value.trim()      || null;
-  // Campos espelham DadosEndereco do backend (igual ao Android)
-  payload.endereco = {
-    cep:         mCep.value.replace(/\D/g, '')         || null,
-    logradouro:  mLogradouro.value.trim()               || null,
-    numero:      mNumero.value.trim()                   || null,
-    complemento: mComplemento.value.trim()              || null,
-    bairro:      mBairro.value.trim()                   || null,
-    cidade:      mCidade.value.trim()                   || null,
-    uf:          mEstado.value.trim().toUpperCase()     || null,
-  };
+  const payload = {};
+  if (mudou(mProblema))     payload.problema_respiratorio = mProblema.value.trim();
+  if (mudou(mMedicamentos)) payload.medicamentos          = mMedicamentos.value.trim();
+  if (mudou(mAlergias))     payload.alergias              = mAlergias.value.trim();
+  if (mudou(mContato))      payload.contatoEmergencia     = mContato.value.trim();
 
-  btnSalvarSaude.classList.add('loading');
-  btnSalvarSaude.disabled = true;
-  await doSave(payload, btnSalvarSaude, () => {
-    modalSaude.classList.remove('open');
-  });
+  // O endereço vai inteiro, e só se mudou: o backend recusa endereço incompleto
+  if ([mCep, mLogradouro, mNumero, mComplemento, mBairro, mCidade, mEstado].some(mudou)) {
+    const endereco = {
+      cep:         mCep.value.replace(/\D/g, ''),
+      logradouro:  mLogradouro.value.trim(),
+      numero:      mNumero.value.trim(),
+      complemento: mComplemento.value.trim(),
+      bairro:      mBairro.value.trim(),
+      cidade:      mCidade.value.trim(),
+      uf:          mEstado.value.trim().toUpperCase(),
+    };
+    if (endereco.cep.length !== 8 || !endereco.logradouro || !endereco.bairro
+        || !endereco.cidade || endereco.uf.length !== 2) {
+      showToast('Para alterar o endereço, preencha CEP, logradouro, bairro, cidade e UF.', 'err');
+      return;
+    }
+    payload.endereco = endereco;
+  }
+
+  salvarComBotao(btnSalvarSaude, payload, () => modalSaude.classList.remove('open'));
 });
 
-// ── doSave — envia ao backend e atualiza estado local ─────────
-async function doSave(payload, btn, onSuccess) {
-  try {
-    const data = await atualizarCliente(selectedUser.id, payload);
-    patchLocal(Object.assign({}, payload, data || {}));
-    showToast('Salvo com sucesso!', 'ok');
-    if (onSuccess) onSuccess();
-  } catch (e) {
-    // fallback demo: aplica localmente mesmo sem backend
-    patchLocal(payload);
-    showToast('Salvo localmente (demo): ' + e.message, 'ok');
-    if (onSuccess) onSuccess();
-  } finally {
-    btn.classList.remove('loading');
-    btn.disabled = false;
-  }
+// ── Envio ao backend ──────────────────────────────────────────
+async function salvarComBotao(btn, payload, aoSalvar) {
+  if (!Object.keys(payload).length) { showToast('Nenhuma alteração para salvar.', 'ok'); return; }
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+  await salvar(selectedUser.id, payload, 'Salvo com sucesso!', aoSalvar);
+  btn.classList.remove('loading');
+  btn.disabled = false;
 }
 
-function patchLocal(payload) {
-  const idx = allUsers.findIndex(u => u.id === selectedUser.id);
-  allUsers[idx] = { ...selectedUser, ...payload };
-  selectedUser  = allUsers[idx];
-  updateStats();
-  renderList();
-  editHeadName.textContent    = selectedUser.nome;
-  editHeadMeta.textContent    = `ID #${selectedUser.id} · ${selectedUser.role}`;
-  editAvatar.textContent      = initials(selectedUser.nome);
-  editAvatar.style.background = avatarColor(selectedUser.nome);
-  refreshDesativarBtn(selectedUser.ativo);
+/** A tela só muda com a resposta do servidor. Se ele recusar, fica como estava. */
+async function salvar(id, payload, mensagem, aoSalvar) {
+  try {
+    const salvo = await atualizarCliente(id, payload);
+    allUsers = allUsers.map(u => u.id === id ? salvo : u);
+    // Outro usuário pode ter sido selecionado enquanto o servidor respondia
+    if (selectedUser?.id === id) {
+      selectedUser = salvo;
+      mostrarCabecalho();
+      aoSalvar();
+    }
+    updateStats();
+    renderList();
+    showToast(mensagem, 'ok');
+  } catch (e) {
+    showToast(e.message, 'err');
+  }
 }
 
 // ── Modal Saúde ───────────────────────────────────────────────
@@ -380,17 +361,17 @@ btnVerSaude.addEventListener('click', () => {
   if (!selectedUser) return;
   const u   = selectedUser;
   const end = u.endereco || {};
-  mProblema.value    = u.problema_respiratorio || '';
-  mMedicamentos.value= u.medicamentos          || '';
-  mAlergias.value    = u.alergias              || '';
-  mContato.value     = u.contatoEmergencia     || '';
-  mCep.value         = end.cep                 || '';
-  mLogradouro.value  = end.logradouro          || '';
-  mNumero.value      = end.numero              || '';
-  mComplemento.value = end.complemento         || '';
-  mBairro.value      = end.bairro              || '';
-  mCidade.value      = end.cidade || end.localidade || '';
-  mEstado.value      = end.uf || end.estado    || '';
+  preencher(mProblema,     u.problema_respiratorio);
+  preencher(mMedicamentos, u.medicamentos);
+  preencher(mAlergias,     u.alergias);
+  preencher(mContato,      u.contatoEmergencia);
+  preencher(mCep,          end.cep);
+  preencher(mLogradouro,   end.logradouro);
+  preencher(mNumero,       end.numero);
+  preencher(mComplemento,  end.complemento);
+  preencher(mBairro,       end.bairro);
+  preencher(mCidade,       end.cidade);
+  preencher(mEstado,       end.uf);
   modalSaude.classList.add('open');
 });
 
@@ -407,7 +388,8 @@ mCep.addEventListener('input', function () {
 
 mCep.addEventListener('blur', async function () {
   const cep = this.value.replace(/\D/g, '');
-  if (cep.length !== 8) return;
+  // Só ao trocar o CEP: passar pelo campo não pode sobrescrever o endereço salvo
+  if (cep.length !== 8 || !mudou(mCep)) return;
   try {
     const d = await fetch(`https://viacep.com.br/ws/${cep}/json/`).then(r => r.json());
     if (d.erro) return;
@@ -421,7 +403,7 @@ mCep.addEventListener('blur', async function () {
 // ── Desativar / Reativar ──────────────────────────────────────
 btnDesativar.addEventListener('click', () => {
   if (!selectedUser) return;
-  const isAtivo = toggleAtivo.classList.contains('on');
+  const isAtivo = selectedUser.ativo;
 
   modalTitle.textContent = isAtivo ? 'Desativar conta?' : 'Reativar conta?';
   modalDesc.textContent  = isAtivo
@@ -430,9 +412,11 @@ btnDesativar.addEventListener('click', () => {
   modalOk.textContent = isAtivo ? 'Desativar' : 'Reativar';
   modalOk.className   = `btn ${isAtivo ? 'btn-danger' : 'btn-success-outline'}`;
 
-  pendingFn = () => {
-    toggleAtivo.classList.toggle('on');
-    btnSalvarConta.click();
+  const { id } = selectedUser;
+  pendingFn = async () => {
+    modalOk.disabled = true;
+    await salvar(id, { ativo: !isAtivo }, isAtivo ? 'Conta desativada.' : 'Conta reativada.', preencherConta);
+    modalOk.disabled = false;
     modalConfirm.classList.remove('open');
   };
   modalConfirm.classList.add('open');
@@ -447,11 +431,12 @@ btnExcluir.addEventListener('click', () => {
   modalOk.textContent = 'Excluir permanentemente';
   modalOk.className   = 'btn btn-danger';
 
+  const { id } = selectedUser;
   pendingFn = async () => {
     modalOk.disabled = true;
     try {
-      await excluirCliente(selectedUser.id);
-      allUsers = allUsers.filter(u => u.id !== selectedUser.id);
+      await excluirCliente(id);
+      allUsers = allUsers.filter(u => u.id !== id);
       selectedUser = null;
       editPanel.style.display    = 'none';
       sidebarEmpty.style.display = '';
@@ -491,12 +476,24 @@ btnLogout.addEventListener('click', () => {
 });
 
 // ── Init ──────────────────────────────────────────────────────
+function mostrarErroDaLista(mensagem) {
+  userList.innerHTML = `
+    <div class="list-empty">
+      <p></p>
+      <button class="btn btn-ghost" type="button">Tentar de novo</button>
+    </div>`;
+  userList.querySelector('p').textContent = `Não foi possível carregar os usuários. ${mensagem}`;
+  userList.querySelector('button').addEventListener('click', init);
+}
+
 async function init() {
+  userList.innerHTML = '<div class="list-empty"><p>Carregando usuários…</p></div>';
   try {
-    const data = await listarClientes();
-    allUsers = Array.isArray(data) ? data : (data.content || []);
-  } catch {
-    allUsers = DEMO;
+    allUsers = await listarClientes();
+    listaCarregada = true;
+  } catch (e) {
+    mostrarErroDaLista(e.message);
+    return;
   }
   updateStats();
   applyFilter('TODOS');
