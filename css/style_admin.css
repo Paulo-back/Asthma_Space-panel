@@ -144,6 +144,7 @@
 .user-row.selected .chevron { opacity: 1; transform: translateX(2px); }
 
 .list-empty { text-align: center; padding: 52px 20px; color: var(--muted); }
+.list-empty .btn { margin-top: 16px; }
 .list-empty svg { width: 38px; height: 38px; stroke: var(--muted); stroke-width: 1.5; fill: none; opacity: .38; display: block; margin: 0 auto 12px; }
 
 /* ── SIDEBAR ── */

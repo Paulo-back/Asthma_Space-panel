@@ -67,7 +67,7 @@ assets/
 5. **`Js_acesso_restrito.js`** redireciona automaticamente para `admin.html` se a sessão ativa já for de um admin (evita ficar preso na tela de bloqueio ao voltar).
 6. **`js_admin.js`** faz o guard inverso: sem token ou com `role` diferente de `ADMIN`, redireciona para `index.html`.
 
-Não existe refresh token — sessão expirada significa logar novamente.
+Não existe refresh token — sessão expirada significa logar novamente (ver "Sessão expirada", abaixo).
 
 ### Mensagens de erro do login
 
@@ -77,12 +77,16 @@ Não existe refresh token — sessão expirada significa logar novamente.
 |---|---|
 | 400 / 401 | E-mail ou senha incorretos. |
 | 404 | Usuário não encontrado. |
-| 403 | Sua conta não tem permissão para acessar. |
+| 403 | O motivo enviado pelo servidor, como "Conta desativada". |
 | 429 | Muitas tentativas. Aguarde um momento e tente novamente. |
 | 5xx | Erro no servidor. Tente novamente mais tarde. |
 | outro/rede | Não foi possível fazer login. Verifique sua conexão e tente novamente. |
 
-> **Nota de implementação:** o backend atual retorna **400** (não 401) para credenciais inválidas. Os dois cases foram mantidos no switch por segurança, caso o backend mude no futuro.
+> **Nota de implementação:** o backend já respondeu **400** para credenciais inválidas e hoje responde **401**. Os dois cases foram mantidos no switch.
+
+### Sessão expirada
+
+Se uma chamada a `/clientes/**` responde **401**, `authFetch()` apaga o token e volta para `index.html?sessao=expirada`, que mostra "Sua sessão expirou. Entre novamente.".
 
 ---
 
@@ -90,15 +94,17 @@ Não existe refresh token — sessão expirada significa logar novamente.
 
 Lista e gerencia os usuários cadastrados:
 
-- **Stats**: total, ativos, admins, inativos — calculados no front a partir da lista carregada (`updateStats()`)
+- **Stats**: total, ativos, admins, inativos — calculados no front (`updateStats()`) sobre a lista inteira: `listarClientes()` busca todas as páginas
 - **Busca** (`#searchInput`): filtra por nome ou e-mail, com proteções específicas contra autofill indevido do navegador (ver seção abaixo)
 - **Filtros (chips)**: Todos / Admin / Usuário / Inativo — o sistema distingue apenas os roles `ADMIN` e `USER`
 - **Edição de usuário**: painel lateral com duas abas —
   - **Perfil**: dados pessoais (nome, e-mail, telefone, CPF, nascimento, sexo)
-  - **Conta & Acesso**: role (`USER`/`ADMIN`), ativar/desativar conta, redefinir senha
+  - **Conta & Acesso**: role (`USER`/`ADMIN`), ativar/desativar e excluir conta. O admin não define senhas: a pessoa troca a dela em "Esqueci minha senha"
 - **Modal Saúde & Endereço**: problema respiratório, medicamentos, alergias, contato de emergência e endereço com autopreenchimento via **ViaCEP**
-- **Salvar**: `buildPayload()` sempre monta o payload completo, mesclando os campos da aba atual com os já existentes — um campo de outra aba/modal nunca é sobrescrito com `null`
-- **Fallback demo**: se `listarClientes()` falhar (backend indisponível), a lista usa dados mockados (`DEMO`) para permitir testar a UI
+- **Salvar**: cada aba envia só os campos que mudaram (`mudou()`); o backend mantém os que não vierem. Um texto vazio apaga o campo, e o endereço vai sempre completo
+- **Erros**: a tela só muda com a resposta do servidor. Se ele recusar, a mensagem aparece em vermelho e nada é alterado
+- **Dados digitados por usuários** entram na página com `textContent`, nunca com `innerHTML`: o cadastro é aberto, e um nome pode conter código
+- **Falha ao carregar**: a lista mostra o motivo e um botão "Tentar de novo". Não há usuários de exemplo: os IDs deles coincidiam com os de contas reais
 
 ### 🛡️ Autofill do navegador no campo de busca
 
